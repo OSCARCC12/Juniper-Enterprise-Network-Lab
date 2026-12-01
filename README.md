@@ -1,10 +1,29 @@
 # Multi-Device Enterprise Network Lab
 
-A physical Juniper lab connecting a core router, stateful firewall, and access switch. The lab uses point-to-point IPv4 links, single-area OSPF, and SRX inter-zone security policies.
+A physical Juniper lab connecting a core router, stateful firewalls, and access switches. The lab uses point-to-point IPv4 links, single-area OSPF, IPsec site-to-site VPN connectivity, VLAN-based segmentation, and wireless services.
 
 ## Lab hardware
 
 ![Physical Juniper network lab hardware](docs/images/01-physical-topology.jpeg)
+
+## Topology
+
+This diagram represents the current work-in-progress network design:
+
+![Juniper enterprise network topology](docs/images/juniper-enterprise-network-topology.png)
+
+> **Status:** This is a planned/working topology. Interfaces, addressing, VLANs, tunnel endpoints, and services should be verified against the live device configurations before deployment or use.
+
+### Topology summary
+
+- A Juniper M7i core router provides the WAN/transit backbone.
+- The HQ and branch sites connect to the M7i through SRX100 gateway devices.
+- An IPsec tunnel provides encrypted connectivity between the HQ and branch SRX100 gateways.
+- The HQ network uses a Juniper EX3400 core/distribution switch.
+- The branch network uses a Juniper EX2200-C access switch.
+- The Fujitsu server provides internal services at HQ.
+- Branch workstations connect through the EX2200-C corporate network.
+- A Cisco AIR-CAP2600i provides corporate and guest wireless SSIDs, with PoE supplied from the EX2200-C.
 
 ## Topology and addressing
 
@@ -57,7 +76,7 @@ The EX2200-C learns the core-side `10.0.0.0/30` network through `10.0.0.5` on `g
 
 ![EX2200-C OSPF learned routes](docs/images/ex2200c-05-ospf-learned-routes.png)
 
-The supplied route output also shows `10.0.0.8/30` via `10.0.0.5`. This is an additional observed OSPF route not represented in the addressing plan above; identify its originating interface/network before expanding the topology description.
+The supplied route output also shows `10.0.0.8/30` via `10.0.0.5`. This is an additional observed OSPF route not represented in the addressing plan above; identify its originating interface/network before treating it as part of the topology.
 
 ### SRX inter-zone policy
 
@@ -65,7 +84,7 @@ The lab policies permit traffic from `trust` to `transit` and from `transit` to 
 
 ![SRX100 firewall policy rule](docs/images/srx100-firewall-policy-rule.png)
 
-> **Security warning:** These sample policies match any source, destination, and application. They are intentionally permissive for an isolated learning lab. Do not deploy them in production; restrict sources, destinations, applications, logging, and user policy as appropriate.
+> **Security warning:** These sample policies match any source, destination, and application. They are intentionally permissive for an isolated learning lab. Do not deploy them in production; restrict sources, destinations, applications, scheduling, and logging in real environments.
 
 ### End-to-end reachability
 
@@ -87,7 +106,7 @@ The device snippets are kept separately:
 
 These are example `set` commands, not complete device backups. Review the current configuration and platform/Junos release before applying. Use `show | compare` and `commit check` before committing changes.
 
-The EX2200-C uplink must be a routed Layer 3 interface. Review its current configuration and remove conflicting switchport configuration only if appropriate. Set root authentication interactively rather than placing passwords in these files.
+The EX2200-C uplink must be a routed Layer 3 interface. Review its current configuration and remove conflicting switchport configuration only if appropriate. Set root authentication interactively rather than storing passwords or hashes in this repository.
 
 ## Safe shutdown
 
