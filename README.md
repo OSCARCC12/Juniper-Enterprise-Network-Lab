@@ -10,7 +10,7 @@ A physical Juniper lab connecting a core router, stateful firewalls, and access 
 
 This diagram represents the current work-in-progress network design:
 
-![Juniper enterprise network topology](docs/images/juniper-enterprise-network-topology.png)
+![Juniper enterprise network topology](docs/images/Juniper%20Enterprise%20Network%20Topology.png)
 
 > **Status:** This is a planned/working topology. Interfaces, addressing, VLANs, tunnel endpoints, and services should be verified against the live device configurations before deployment or use.
 
