@@ -1,6 +1,6 @@
 # Multi-Device Enterprise Network Lab
 
-A physical Juniper lab connecting a core router, stateful firewalls, and access switches. The lab uses point-to-point IPv4 links, single-area OSPF, IPsec site-to-site VPN connectivity, VLAN-based segmentation, and wireless services.
+A physical Juniper lab connecting a core router, stateful firewalls, and access switches. The lab uses point-to-point IPv4 links, single-area OSPF, IPsec site-to-site VPN connectivity, and VLAN-based switching. The current lab topology and integration of the EX4300 are documented below.
 
 ## Lab hardware
 
@@ -12,17 +12,16 @@ This diagram represents the current work-in-progress network design:
 
 ![Juniper enterprise network topology](docs/images/Juniper%20Enterprise%20Network%20Topology.png)
 
-> **Status:** This is a planned/working topology. Interfaces, addressing, VLANs, tunnel endpoints, and services should be verified against the live device configurations before deployment or use.
+> **Status:** This is a working lab topology. Verify interfaces, addressing, VLANs, tunnel endpoints, and services against live device configurations before deployment or use.
 
 ### Topology summary
 
 - A Juniper M7i core router provides the WAN/transit backbone.
-- The HQ and branch sites connect to the M7i through SRX100 gateway devices.
-- An IPsec tunnel provides encrypted connectivity between the HQ and branch SRX100 gateways.
+- The SRX100 connects to the M7i through the transit link and connects the EX2200-C and EX4300 through separate trust-zone links.
+- The HQ and branch sites connect to the M7i through SRX100 gateway devices; an IPsec tunnel provides encrypted connectivity between the HQ and branch SRX100 gateways.
 - The HQ network uses a Juniper EX3400 core/distribution switch.
-- The branch network uses a Juniper EX2200-C access switch.
-- The Fujitsu server provides internal services at HQ.
-- Branch workstations connect through the EX2200-C corporate network.
+- The branch network uses a Juniper EX2200-C access switch; the EX4300 is an additional routed switch in the lab.
+- The Fujitsu server provides internal services at HQ. Branch workstations connect through the EX2200-C corporate network.
 - A Cisco AIR-CAP2600i provides corporate and guest wireless SSIDs, with PoE supplied from the EX2200-C.
 
 ## Topology and addressing
@@ -30,25 +29,34 @@ This diagram represents the current work-in-progress network design:
 ```mermaid
 flowchart LR
     M7i[Juniper M7i<br/>m7i-lab<br/>fe-0/1/0.0 · 10.0.0.1/30]
-    SRX[Juniper SRX100<br/>srx100-lab<br/>fe-0/0/0.0 · 10.0.0.2/30 · transit<br/>fe-0/0/1.0 · 10.0.0.5/30 · trust]
-    EX[Juniper EX2200-C<br/>ex2200c-lab<br/>ge-0/0/0.0 · 10.0.0.6/30<br/>lo0.0 · 10.255.255.3/32]
+    SRX[Juniper SRX100<br/>srx100-lab<br/>fe-0/0/0.0 · 10.0.0.2/30 · transit<br/>fe-0/0/1.0 · 10.0.0.5/30 · trust<br/>fe-0/0/2.0 · 10.0.0.9/30 · trust]
+    EX22[Juniper EX2200-C<br/>ex2200c-lab<br/>ge-0/0/0.0 · 10.0.0.6/30<br/>lo0.0 · 10.255.255.3/32]
+    EX43[Juniper EX4300<br/>ex4300-lab<br/>ge-0/0/0.0 · 10.0.0.10/30<br/>lo0.0 · 10.255.255.4/32]
     M7i ---|10.0.0.0/30 · OSPF Area 0| SRX
-    SRX ---|10.0.0.4/30 · OSPF Area 0| EX
+    SRX ---|10.0.0.4/30 · OSPF Area 0| EX22
+    SRX ---|10.0.0.8/30 · OSPF Area 0| EX43
 ```
 
 | Link / purpose | Device interface | Address | SRX zone |
 |---|---|---:|---|
 | Core ↔ firewall (`10.0.0.0/30`) | M7i `fe-0/1/0.0` | `10.0.0.1/30` | — |
 | | SRX100 `fe-0/0/0.0` | `10.0.0.2/30` | `transit` |
-| Firewall ↔ switch (`10.0.0.4/30`) | SRX100 `fe-0/0/1.0` | `10.0.0.5/30` | `trust` |
+| Firewall ↔ EX2200-C (`10.0.0.4/30`) | SRX100 `fe-0/0/1.0` | `10.0.0.5/30` | `trust` |
 | | EX2200-C `ge-0/0/0.0` | `10.0.0.6/30` | — |
+| Firewall ↔ EX4300 (`10.0.0.8/30`) | SRX100 `fe-0/0/2.0` | `10.0.0.9/30` | `trust` |
+| | EX4300 `ge-0/0/0.0` | `10.0.0.10/30` | — |
 | Switch loopback / router ID | EX2200-C `lo0.0` | `10.255.255.3/32` | — |
+| Switch loopback / router ID | EX4300 `lo0.0` | `10.255.255.4/32` | — |
 
-All three devices run OSPF in Area `0.0.0.0` on the transit links.
+All four devices participate in OSPF Area `0.0.0.0` on the routed links. The M7i keeps `10.0.0.1/30` on `fe-0/1/0.0`; the retired `10.0.0.9/30` address belongs only to the SRX100–EX4300 link and must not remain configured on the M7i.
+
+The home network (`192.168.4.x`) is kept isolated from the lab subnets (`10.0.0.x`). Console-based device management is used for this lab.
+
+For the EX4300-specific configuration, policy behavior, and troubleshooting notes, see [EX4300 integration](docs/ex4300-integration.md).
 
 ## Verification results
 
-Screenshots are stored in [`docs/images/`](docs/images/).
+Screenshots are stored in [`docs/images/`](docs/images/). See the [screenshot checklist](docs/images/README.md) for expected filenames and publication safety checks.
 
 ### Interface status and IP binding
 
@@ -66,31 +74,33 @@ The EX2200-C successfully pinged its directly connected SRX100 neighbor at `10.0
 
 ### OSPF adjacency
 
-The SRX100 maintains two OSPF adjacencies, both in `Full` state: `10.0.0.1` via `fe-0/0/0.0` and `10.0.0.6` via `fe-0/0/1.0`.
+The SRX100 maintains OSPF adjacencies to the M7i (`10.0.0.1`), EX2200-C (`10.0.0.6`), and EX4300 (`10.0.0.10`). The EX4300–SRX100 adjacency is expected to reach `Full` via `ge-0/0/0.0` on the EX4300.
 
 ![SRX100 OSPF neighbors reach Full state](docs/images/srx100-ospf-neighbors-full.png)
 
+![EX4300 OSPF neighbor verification](docs/images/ex4300-lab-show-ospf-neighbor.png)
+
 ### OSPF route propagation
 
-The EX2200-C learns the core-side `10.0.0.0/30` network through `10.0.0.5` on `ge-0/0/0.0`.
+The EX2200-C learns the core-side `10.0.0.0/30` network through `10.0.0.5` on `ge-0/0/0.0`. The EX4300 learns `10.0.0.0/30` and `10.0.0.4/30` through its SRX100 neighbor at `10.0.0.9`.
 
 ![EX2200-C OSPF learned routes](docs/images/ex2200c-05-ospf-learned-routes.png)
 
-The supplied route output also shows `10.0.0.8/30` via `10.0.0.5`. This is an additional observed OSPF route not represented in the addressing plan above; identify its originating interface/network before treating it as part of the topology.
+![EX4300 OSPF learned routes](docs/images/ex4300-lab-show-route-ospf.png)
 
-### SRX inter-zone policy
+### SRX security policies
 
-The lab policies permit traffic from `trust` to `transit` and from `transit` to `trust`. The following image documents a firewall policy rule.
+The lab policies permit traffic between `trust` and `transit`. The SRX100 also has an intra-zone `trust`-to-`trust` policy to permit traffic between the two switch links. These broad policies are intentionally permissive for an isolated learning lab; do not deploy them in production without restricting them to required traffic.
 
 ![SRX100 firewall policy rule](docs/images/srx100-firewall-policy-rule.png)
 
-> **Security warning:** These sample policies match any source, destination, and application. They are intentionally permissive for an isolated learning lab. Do not deploy them in production; restrict sources, destinations, applications, scheduling, and logging in real environments.
-
 ### End-to-end reachability
 
-Before applying the policy, a ping from the EX2200-C to the M7i address `10.0.0.1` failed. After policy configuration, replies were received with no packet loss.
+The EX2200-C successfully pinged the M7i address `10.0.0.1` with 0% packet loss after policy configuration. The EX4300 also reached the M7i (`10.0.0.1`) and EX2200-C (`10.0.0.6`) with 0% packet loss after adding the intra-zone policy.
 
 ![EX2200-C end-to-end ping success](docs/images/ex2200c-end-to-end-ping-success.png)
+
+![EX4300 ping to EX2200-C](docs/images/ex4300-lab-ping-ex2200c-10-0-0-6.png)
 
 ### Physical topology captures
 
@@ -98,15 +108,16 @@ Before applying the policy, a ping from the EX2200-C to the M7i address `10.0.0.
 
 ## Configuration examples
 
-The device snippets are kept separately:
+Device snippets are kept separately:
 
 - [M7i core router](configs/m7i-lab.conf)
 - [SRX100 firewall](configs/srx100-lab.conf)
 - [EX2200-C access switch](configs/ex2200c-lab.conf)
+- [EX4300 routed switch](configs/ex4300-lab.conf)
 
-These are example `set` commands, not complete device backups. Review the current configuration and platform/Junos release before applying. Use `show | compare` and `commit check` before committing changes.
+These are example `set` commands, not complete device backups. Review the current configuration and platform/Junos release before applying. Use `show | compare` and `commit check` before committing. Keep console access available for routing and management changes.
 
-The EX2200-C uplink must be a routed Layer 3 interface. Review its current configuration and remove conflicting switchport configuration only if appropriate. Set root authentication interactively rather than storing passwords or hashes in this repository.
+The EX2200-C and EX4300 uplinks must be routed Layer 3 interfaces. Review existing switchport configuration before changing it. Set root authentication interactively; do not store credentials in this repository.
 
 ## Safe shutdown
 
@@ -120,7 +131,7 @@ Wait for the console message `The operating system has halted. Press any key to 
 
 ## Troubleshooting notes
 
-- The network IDs of the `/30` links are `10.0.0.0` and `10.0.0.4`. Their usable endpoint addresses are `.1`/`.2` and `.5`/`.6`, respectively.
+- The `/30` network IDs are `10.0.0.0`, `10.0.0.4`, and `10.0.0.8`; usable endpoint pairs are `.1`/`.2`, `.5`/`.6`, and `.9`/`.10`, respectively.
 - `Admin up` does not guarantee physical link. Check both peer interfaces, cabling, and port selection for `Link up`.
-- An OSPF route or adjacency does not ensure end-to-end traffic is permitted. Check the SRX zone assignments and policies.
+- An OSPF route or adjacency does not ensure end-to-end traffic is permitted. Check the SRX zone assignments and policies, including the trust-to-trust policy for switch-to-switch traffic.
 - The lab notes report an M7i `dfwd` commit-check issue associated with old logical-system configuration. Inspect dependencies carefully; do not remove logical systems unless confirmed obsolete.
