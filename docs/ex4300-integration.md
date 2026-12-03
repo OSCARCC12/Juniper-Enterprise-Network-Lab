@@ -10,7 +10,15 @@ The EX4300 (`ex4300-lab`) is added as a routed Layer 3 neighbor of the SRX100. I
 | EX4300 `ex4300-lab` | `ge-0/0/0.0` | `10.0.0.10/30` | Routed Layer 3 interface |
 | EX4300 loopback / router ID | `lo0.0` | `10.255.255.4/32` | Router ID `10.255.255.4` |
 
-The link network is `10.0.0.8/30` and participates in OSPF Area `0.0.0.0`. Keep `10.0.0.1/30` on M7i `fe-0/1/0.0`; remove any stale `10.0.0.9/30` configuration from that M7i interface because `.9` is now assigned to SRX100 `fe-0/0/2.0`.
+The link network is `10.0.0.8/30` and participates in OSPF Area `0.0.0.0`. Keep `10.0.0.1/30` on M7i `fe-0/1/0.0`; remove any stale `10.0.0.9/30` configuration from that M7i interface because `.9` is assigned to SRX100 `fe-0/0/2.0`.
+
+## Configuration evidence
+
+The repository includes a redacted capture of the EX4300 `set` configuration as additional evidence for the documented hostname, loopback/router ID, routed uplink, and OSPF setup:
+
+![Redacted EX4300 configuration commands](images/ex4300-lab-config-set-redacted.png)
+
+The canonical, copyable example remains [`configs/ex4300-lab.conf`](../configs/ex4300-lab.conf). The screenshot supplements that text configuration; it is not a substitute for checking the live device. Before publishing full configuration captures, verify password hashes and personal user details are removed.
 
 ## SRX100 zones and policy
 
@@ -53,8 +61,9 @@ Lab management is performed through device consoles. Keep the home network (`192
 
 Place verification captures in [`images/`](images/) with these filenames:
 
+- `ex4300-lab-config-set-redacted.png` — redacted EX4300 configuration capture shown above.
 - `ex4300-lab-show-ospf-neighbor.png`
 - `ex4300-lab-show-route-ospf.png`
 - `ex4300-lab-ping-ex2200c-10-0-0-6.png`
 
-The README embeds these assets, and [`images/README.md`](images/README.md) tracks the expected evidence. Add actual image files before treating the captures as published. Before publishing any full configuration screenshot, redact password hashes, personal usernames or user details, tokens, and other sensitive data.
+The README embeds the verification assets, and [`images/README.md`](images/README.md) tracks the expected evidence. Before publishing any full configuration screenshot, redact password hashes, personal usernames or user details, tokens, and other sensitive data.

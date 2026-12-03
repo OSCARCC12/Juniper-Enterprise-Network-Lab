@@ -10,6 +10,7 @@ Place screenshot files in this directory using the filenames below. README and d
 | Figure 5 — EX2200-C `show route protocol ospf` | `figure-05-ex2200-ospf-routes.png` | Existing evidence; verify the file is present before publishing. |
 | Figure 6 — SRX100 trust-to-transit policy | `figure-06-srx100-trust-transit-policy.png` | Existing evidence; verify the file is present before publishing. |
 | Figure 7 — EX2200-C ping to M7i `10.0.0.1`, 0% loss | `figure-07-ex2200-ping-core.png` | Existing evidence; verify the file is present before publishing. |
+| EX4300 — redacted `set` configuration evidence | `ex4300-lab-config-set-redacted.png` | Present in this directory and embedded in [`../ex4300-integration.md`](../ex4300-integration.md); verify redactions before publishing. |
 | EX4300 — `show ospf neighbor`, SRX100 neighbor Full via `ge-0/0/0.0` | `ex4300-lab-show-ospf-neighbor.png` | Capture and add. |
 | EX4300 — `show route protocol ospf`, including `10.0.0.0/30` and `10.0.0.4/30` | `ex4300-lab-show-route-ospf.png` | Capture and add. |
 | EX4300 — ping to EX2200-C `10.0.0.6`, 0% loss | `ex4300-lab-ping-ex2200c-10-0-0-6.png` | Capture and add. |
