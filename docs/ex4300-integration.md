@@ -51,7 +51,13 @@ ping 10.0.0.1 count 4
 ping 10.0.0.6 count 4
 ```
 
-If the EX4300-to-EX2200-C ping times out, verify OSPF routes and both switch-facing interfaces' `trust` zone membership first, then inspect the SRX `allow-intra-trust` policy and its counters. Confirm the source and destination addresses are the expected lab endpoints.
+## Troubleshooting: EX4300-to-EX2200-C traffic
+
+During testing, the EX4300 could reach the M7i upstream, but traffic between the EX4300 and EX2200-C was initially dropped. Both SRX100 switch-facing interfaces (`fe-0/0/1.0` and `fe-0/0/2.0`) belonged to the `trust` zone. Sharing a zone did not, in this lab, guarantee that routed traffic between those interfaces would pass: intra-zone policy evaluation still applied. The existing `trust`-to-`transit` and `transit`-to-`trust` policies enabled upstream communication, but did not permit traffic from `trust` back to `trust`.
+
+The issue was resolved by committing an explicit `from-zone trust to-zone trust` policy named `allow-intra-trust` that permits the required source, destination, and application traffic. For this isolated lab the example uses `any` matches; production policies should be narrowed to the actual endpoints and services.
+
+If the EX4300-to-EX2200-C ping times out, check OSPF routes and both switch-facing interfaces' `trust` zone membership first, then inspect the SRX `allow-intra-trust` policy and its counters. Confirm the source and destination addresses are correct. The documented successful test is `10.0.0.10` (EX4300) to `10.0.0.6` (EX2200-C), with 0% packet loss after the policy was applied.
 
 ## Management isolation
 
